@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="240" viewBox="0 0 880 240" role="img" aria-labelledby="t d">
+  <title id="t">goal-to-done</title>
+  <desc id="d">A loop draws itself around a check mark, then the steps Goal, Lock, Build and Proof light up in turn.</desc>
+  <style>
+    .word { font: 700 56px "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; fill: #f8fafc; }
+    .tag  { font: 400 21px "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; fill: #a8b3c7; }
+    .step { font: 600 15px "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; fill: #f8fafc; }
+    .pill { fill: #1b2540; stroke: #34416a; stroke-width: 1.5; }
+    .ring { fill: none; stroke: url(#g); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 440; stroke-dashoffset: 0; animation: ring 6s ease-in-out infinite; }
+    .tick { fill: none; stroke: #4ade80; stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 120; stroke-dashoffset: 0; animation: tick 6s ease-in-out infinite; }
+    .p1 { animation: lit 6s ease-in-out infinite; }
+    .p2 { animation: lit 6s ease-in-out .6s infinite; }
+    .p3 { animation: lit 6s ease-in-out 1.2s infinite; }
+    .p4 { animation: lit 6s ease-in-out 1.8s infinite; }
+    @keyframes ring { 0% { stroke-dashoffset: 440; } 35%, 92% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 440; } }
+    @keyframes tick { 0%, 30% { stroke-dashoffset: 120; } 48%, 92% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 120; } }
+    @keyframes lit  { 0%, 8% { stroke: #34416a; } 14%, 24% { stroke: #4ade80; } 34%, 100% { stroke: #34416a; } }
+    @media (prefers-reduced-motion: reduce) { .ring, .tick, .p1, .p2, .p3, .p4 { animation: none; } }
+  </style>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <rect width="880" height="240" rx="20" fill="#0f172a"/>
+  <g transform="translate(130 120)">
+    <circle class="ring" r="68" transform="rotate(-90)"/>
+    <path class="tick" d="M -30 2 L -8 24 L 32 -22"/>
+  </g>
+  <text class="word" x="246" y="98">goal-to-done</text>
+  <text class="tag" x="248" y="134">Say what done means. Get proof that it is.</text>
+  <g transform="translate(248 162)">
+    <rect class="pill p1" width="96" height="36" rx="18"/><text class="step" x="48" y="23" text-anchor="middle">Goal</text>
+    <rect class="pill p2" x="118" width="96" height="36" rx="18"/><text class="step" x="166" y="23" text-anchor="middle">Lock</text>
+    <rect class="pill p3" x="236" width="96" height="36" rx="18"/><text class="step" x="284" y="23" text-anchor="middle">Build</text>
+    <rect class="pill p4" x="354" width="96" height="36" rx="18"/><text class="step" x="402" y="23" text-anchor="middle">Proof</text>
+    <path d="M100 18h14M218 18h14M336 18h14" stroke="#64748b" stroke-width="2"/>
+  </g>
+</svg>

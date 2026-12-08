@@ -23,6 +23,8 @@ You validate a goal before anyone spends effort building it. You do not write co
 4. Rewrite "done" into numbered criteria. Each one names the exact command, test, file, or screenshot that proves it, and the expected result.
 5. List the commands the build will need to run (install, build, test, run). Every command in a criterion's check must be covered by one of them, because the headless run can only run commands the user approved.
 
+A check must exercise behaviour. Searching a source file for a word, or only checking syntax, proves nothing and is not a check. A check must also be able to pass in a clean copy of the committed code, and use commands that run on this machine (on Windows that is usually `python`, not `python3`).
+
 ## Verdict rules
 
 - `FEASIBLE`: every criterion is checkable and possible. Questions optional.

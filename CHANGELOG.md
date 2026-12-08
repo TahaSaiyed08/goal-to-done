@@ -4,6 +4,11 @@ All notable changes are listed here. Format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+- Setup check before any model usage, a before-and-after check of every contract item, `.goal/REPORT.html`, and a session and time estimate before approval.
+- Tests for the safety hook, runner, setup check, report and estimate in `scripts/tests`.
+- Animated logo and a shorter README with a 3-step quickstart.
+
 ### Fixed
 - Windows: the safety hook and runner no longer pick the Microsoft Store `python3` stub, which left `git push` unblocked.
 - Windows: CRLF output, legacy text encoding, Git Bash paths, and `autocrlf` no longer break the runner or the contract hash.

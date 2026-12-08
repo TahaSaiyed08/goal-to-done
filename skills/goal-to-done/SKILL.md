@@ -3,7 +3,7 @@ name: goal-to-done
 description: Turn one goal plus a definition of done into finished, verified work. Validates the goal, locks an acceptance contract the user approves once, plans small features, builds each with an independent reviewer, runs a final evaluator, and writes .goal/EVIDENCE.md. Use when the user gives a goal and says what "done" means.
 argument-hint: "<goal>. Done when: <checkable outcomes>"
 disable-model-invocation: true
-allowed-tools: Read Glob Grep WebSearch WebFetch AskUserQuestion Edit(./.goal/**) Bash("${CLAUDE_PLUGIN_ROOT}/scripts/run-loop.sh" *)
+allowed-tools: Read Glob Grep WebSearch WebFetch AskUserQuestion Edit(./.goal/**) Bash("${CLAUDE_PLUGIN_ROOT}/scripts/run-loop.sh" *) Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/estimate.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/estimate.py" *)
 ---
 
 # goal-to-done
@@ -56,7 +56,7 @@ It returns a verdict:
 
 1. Read `templates/CONTRACT.md`. If the read is denied or fails, stop and ask the user to allow it; never write the contract from memory, because the runner and evaluator depend on the template's headings and command lines. Write `.goal/CONTRACT.md` with the goal, the validator's numbered criteria, never-touch list, human steps, assumptions, and the command list. Every criterion must be checkable by a command, a test, or a file/screenshot path. Always include in "Never touch": the `main`/`master` branch on any remote, production systems, real secrets, billing. Leave the Approval lines as placeholders; the runner fills them.
 2. "Commands the run may use": keep the template's git, archive, and checksum lines, and add the validator's `COMMANDS` lines (the stack's install, build, test, and run commands in Claude Code rule syntax, such as `Bash(npm test *)`). Never add push, deploy, publish, `sudo`, or catch-alls like `Bash(*)` or `Bash(git *)`; the runner drops them anyway. Write the same lines, one per line, to `.goal/allow`.
-3. Show the user the full contract, then ask for the one approval with the AskUserQuestion tool so this stays in one turn: question "Approve this contract? It also approves the listed commands.", options "Approve and start" and "Change something". If they want changes, apply them, show it again, and ask again; that is still the same approval step. If AskUserQuestion is not available, ask in plain text: "Reply yes to lock it and start, or tell me what to change."
+3. Run `python "${CLAUDE_PLUGIN_ROOT}/scripts/estimate.py" .goal/CONTRACT.md` (use `python3` if `python` is missing). Show the user the full contract and, under it, the estimate line, saying it is rough. Then ask for the one approval with the AskUserQuestion tool so this stays in one turn: question "Approve this contract? It also approves the listed commands.", options "Approve and start" and "Change something". If they want changes, apply them, show it again, and ask again; that is still the same approval step. If AskUserQuestion is not available, ask in plain text: "Reply yes to lock it and start, or tell me what to change."
 4. On approval, go to Hand off. From now on you never edit `.goal/CONTRACT.md` or `.goal/allow`. A hook blocks it once the lock exists.
 
 ### Lock check
@@ -150,7 +150,11 @@ When the builder or reviewer reports that something needs a human (merge, deploy
 
 ## Phase 8: Evidence report
 
-Read `templates/EVIDENCE.md`. Write `.goal/EVIDENCE.md` using the last evaluator output only:
+Read `templates/EVIDENCE.md`. Write `.goal/EVIDENCE.md` using the last evaluator output only, except the Before column, which comes from `.goal/BASELINE.md`:
+
+- Before: baseline PASS → `ALREADY PASSED`; anything else → `NOT VERIFIED`; no result for the item → `NOT CAPTURED`. Never guess it.
+
+After column and proof:
 
 - PASS → `DONE` with its exact command and real output (trimmed to the decisive lines).
 - FAIL, HUMAN, or not evaluated → `NOT VERIFIED` with the reason.

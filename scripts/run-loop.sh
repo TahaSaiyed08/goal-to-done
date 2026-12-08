@@ -236,6 +236,13 @@ finish() {
   fi
   check_lock
   status
+  # Write a human-readable HTML proof page regardless of evidence freshness.
+  echo "== Writing HTML report"
+  "$PYTHON" "$SCRIPT_DIR/report.py" \
+    "$GOAL_DIR/CONTRACT.md" \
+    "$GOAL_DIR/BASELINE.md" \
+    "$GOAL_DIR/EVIDENCE.md" \
+    "$GOAL_DIR/REPORT.html" || true
   if evidence_fresh; then
     if [ "$code" = 0 ]; then
       echo "Done. Read $EVIDENCE"
@@ -274,13 +281,20 @@ case "$CAP" in
   ''|*[!0-9]*) usage; exit 1 ;;
 esac
 
-need claude "Install Claude Code first."
 need git "Install git."
 [ "$APPROVE" = 1 ] && approve
 check_lock
 echo "Contract lock OK ($LOCK)"
 setup_git
 load_allow
+
+# Preflight: verify all required tools are present before any model call.
+echo "== Running preflight checks"
+if ! bash "$SCRIPT_DIR/preflight.sh"; then
+  echo "Stopped: preflight failed. Fix the items above and re-run."
+  exit 1
+fi
+
 plugin_flags
 read -r -a EXTRA <<< "${GTD_CLAUDE_FLAGS:-}"
 MARK="$(mktemp)"
@@ -301,6 +315,19 @@ if [ "$TOTAL" -eq 0 ]; then
   fi
 fi
 status
+
+# Capture baseline (once, before the first builder call).
+# Runs the evaluator on the untouched code and saves the result to BASELINE.md.
+if [ ! -f "$GOAL_DIR/BASELINE.md" ]; then
+  echo "== Capturing baseline (evaluating untouched code before first build)"
+  run_claude "You are running the goal-to-done baseline phase headlessly. Never ask the user anything. The runner already checked the contract lock. Read $SKILL and follow Phase 7 steps 1 and 2 only (run the evaluator once on the current code, do not build anything, do not change features.json). Write the evaluator output to $GOAL_DIR/BASELINE.md instead of EVIDENCE.md. Log it in progress.md as '### Baseline', never as '### Evaluation', so it does not use up a final evaluation round. Then commit $GOAL_DIR and stop."
+  check_lock
+  # If the model did not write BASELINE.md, say so and keep building. Never
+  # claim a baseline that was not taken.
+  if [ ! -f "$GOAL_DIR/BASELINE.md" ]; then
+    printf '# Baseline\n\nResult: not captured. The evaluator did not run on the untouched code.\n' > "$GOAL_DIR/BASELINE.md"
+  fi
+fi
 
 STALLS=0
 while true; do
