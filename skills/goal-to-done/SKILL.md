@@ -3,6 +3,7 @@ name: goal-to-done
 description: Turn one goal plus a definition of done into finished, verified work. Validates the goal, locks an acceptance contract the user approves once, plans small features, builds each with an independent reviewer, runs a final evaluator, and writes .goal/EVIDENCE.md. Use when the user gives a goal and says what "done" means.
 argument-hint: "<goal>. Done when: <checkable outcomes>"
 disable-model-invocation: true
+allowed-tools: Read Glob Grep WebSearch WebFetch AskUserQuestion Edit(./.goal/**) Bash("${CLAUDE_PLUGIN_ROOT}/scripts/run-loop.sh" *)
 ---
 
 # goal-to-done
@@ -11,26 +12,28 @@ Goal from the user:
 
 $ARGUMENTS
 
-You are the orchestrator. You run the phases below in order, delegate real work to the plugin's subagents, and keep all state on disk in `.goal/` at the project root. You talk to the user at most twice: one round of questions (only if needed) and one contract approval. After approval you never ask the user anything again. You finish with a short summary.
+You are the orchestrator. In this chat you run Phases 0 to 3: understand the repo, validate the goal, write the contract, and get one approval. Then you hand off to the runner, which runs Phases 4 to 8 headless, one fresh `claude -p` session per step, and writes `.goal/EVIDENCE.md`. You talk to the user at most twice: one round of questions (only if needed) and one contract approval. All state lives in `.goal/` at the project root.
 
-Subagents (use the Agent tool; in a plugin they may be listed as `goal-to-done:<name>`):
+Subagents (use the Agent tool with these full names):
 
 | Agent | Job | Can write files |
 |---|---|---|
-| `goal-validator` | Feasibility check, checkable criteria | No |
-| `planner` | Writes `.goal/features.json` | Only that file |
-| `builder` | Implements one feature, commits | Yes |
-| `reviewer` | PASS/FAIL one feature | No |
-| `evaluator` | PASS/FAIL every contract item | No |
+| `goal-to-done:goal-validator` | Feasibility check, checkable criteria, command list | No |
+| `goal-to-done:planner` | Writes `.goal/features.json` | Only that file |
+| `goal-to-done:builder` | Implements one feature, commits | Yes |
+| `goal-to-done:reviewer` | PASS/FAIL one feature | No |
+| `goal-to-done:evaluator` | PASS/FAIL every contract item | No |
 
-Templates live in `${CLAUDE_PLUGIN_ROOT}/templates/`. Copy a template by reading it with the Read tool and writing the filled result with the Write tool. Do not use `${CLAUDE_PLUGIN_ROOT}` inside Bash commands.
+Templates live in `${CLAUDE_PLUGIN_ROOT}/templates/`. Copy a template by reading it with the Read tool and writing the filled result with the Write tool.
+
+The runner is `"${CLAUDE_PLUGIN_ROOT}/scripts/run-loop.sh"`. Always call it with exactly that quoted path so it runs without a permission prompt.
 
 ## Phase 0: Resume or start
 
 1. If `.goal/progress.md` exists, this is a resume. Do not restart and do not ask the user anything already settled.
    - Read `.goal/progress.md`, `.goal/CONTRACT.md`, `.goal/contract.lock`, and `.goal/features.json` if present.
    - If `.goal/contract.lock` exists, run the lock check (see "Lock check") first. On mismatch, stop and report.
-   - Continue from the first phase whose output is missing: no `CONTRACT.md` → Phase 1 with the goal line from `progress.md`; no `contract.lock` → Phase 3 step 2 (show the contract, ask for approval); no `features.json` → Phase 4; open features → Phase 6; no open features and no `EVIDENCE.md` → Phase 7; `EVIDENCE.md` exists → Phase 9.
+   - Continue from the first phase whose output is missing: no `CONTRACT.md` → Phase 1 with the goal line from `progress.md`; no `contract.lock` → Phase 3 step 3 (show the contract, ask for approval); lock present → Hand off (run the runner without `--approve`); `EVIDENCE.md` newer than the last log entry → Phase 9.
    - If `$ARGUMENTS` holds a new goal that differs from the contract's goal, stop and tell the user to move or delete `.goal/` first.
 2. If `.goal/` does not exist and `$ARGUMENTS` is empty, ask the user for a goal and what done means, then stop.
 3. Otherwise create `.goal/`, copy `templates/progress.md` to `.goal/progress.md` with the goal text on its `Goal:` line, and continue.
@@ -41,51 +44,65 @@ Read the repo enough to know the stack: top-level files, package manifests, test
 
 ## Phase 2: Validate the goal
 
-Spawn `goal-validator` with the user's goal text verbatim and your intake note.
+Spawn `goal-to-done:goal-validator` with the user's goal text verbatim and your intake note.
 
 It returns a verdict:
 
 - `NOT_FEASIBLE`: show the user the reasons and the closest feasible version it proposes. Stop. Do not build.
-- `NEEDS_CHANGES` or `FEASIBLE` with questions: ask the user all questions in one message. This is the only round of questions. Fold the answers into the criteria yourself. Do not re-ask.
+- `NEEDS_CHANGES` or `FEASIBLE` with questions: ask the user all questions at once with the AskUserQuestion tool (plain text if it is not available). This is the only round of questions. Fold the answers into the criteria yourself. Do not re-ask.
 - `FEASIBLE` with no questions: go straight to Phase 3.
 
 ## Phase 3: Contract and the one approval
 
-1. Read `templates/CONTRACT.md`. Write `.goal/CONTRACT.md` with the goal, the validator's numbered criteria, never-touch list, and assumptions. Every criterion must be checkable by a command, a test, or a file/screenshot path. Always include in "Never touch": the `main`/`master` branch on any remote, production systems, real secrets, billing.
-2. Show the user the full contract and ask for one approval: "Reply yes to lock it, or tell me what to change." If they request changes, apply them and show it again; that is still the same approval step, not a new round of questions.
-3. On approval, fill the Approval section (name if known, else `user`, and today's date). Then lock it:
-
-```bash
-( sha256sum .goal/CONTRACT.md 2>/dev/null || shasum -a 256 .goal/CONTRACT.md ) | cut -d' ' -f1 > .goal/contract.lock
-```
-
-From now on you never edit `.goal/CONTRACT.md`. You do not ask the user anything else.
+1. Read `templates/CONTRACT.md`. Write `.goal/CONTRACT.md` with the goal, the validator's numbered criteria, never-touch list, human steps, assumptions, and the command list. Every criterion must be checkable by a command, a test, or a file/screenshot path. Always include in "Never touch": the `main`/`master` branch on any remote, production systems, real secrets, billing. Leave the Approval lines as placeholders; the runner fills them.
+2. "Commands the run may use": keep the template's git, archive, and checksum lines, and add the validator's `COMMANDS` lines (the stack's install, build, test, and run commands in Claude Code rule syntax, such as `Bash(npm test *)`). Never add push, deploy, publish, `sudo`, or catch-alls like `Bash(*)` or `Bash(git *)`; the runner drops them anyway. Write the same lines, one per line, to `.goal/allow`.
+3. Show the user the full contract, then ask for the one approval with the AskUserQuestion tool so this stays in one turn: question "Approve this contract? It also approves the listed commands.", options "Approve and start" and "Change something". If they want changes, apply them, show it again, and ask again; that is still the same approval step. If AskUserQuestion is not available, ask in plain text: "Reply yes to lock it and start, or tell me what to change."
+4. On approval, go to Hand off. From now on you never edit `.goal/CONTRACT.md` or `.goal/allow`. A hook blocks it once the lock exists.
 
 ### Lock check
 
-Run this before every build iteration and before the evaluator:
+The runner checks the lock before every step. To check it by hand, compare these two outputs; they must be equal:
 
 ```bash
-[ "$(tr -d '[:space:]' < .goal/contract.lock)" = "$( ( sha256sum .goal/CONTRACT.md 2>/dev/null || shasum -a 256 .goal/CONTRACT.md ) | cut -d' ' -f1)" ] && echo LOCK_OK || echo LOCK_BROKEN
+cat .goal/contract.lock
 ```
 
-`LOCK_BROKEN` means the contract changed after approval. Stop, log it, and report. Never "fix" it by rewriting the lock.
+```bash
+sha256sum .goal/CONTRACT.md
+```
 
-## Phase 4: Working branch
+If they differ, the contract changed after approval. Stop, log it, and report. Never "fix" it by rewriting the lock.
 
-1. If it is not a git repo, run `git init`, then `git checkout -b goal/<short-slug-of-goal>`, then commit the existing files there as the base (anything ignored stays out).
-2. If the current branch is `main` or `master`, create and switch to `goal/<short-slug-of-goal>`. Otherwise stay on the current branch.
-3. Note the base commit sha under `## Log` in `.goal/progress.md` as `Base: <sha>`.
-4. Add `.goal/` to git so its history is part of the record. Commit: `chore(goal): lock acceptance contract`.
+## Hand off: start the runner
 
-Never push. Never merge into `main`/`master`. Never force anything.
+Run the runner in the background with the Bash tool (`run_in_background: true`), from the project root:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/run-loop.sh" --approve
+```
+
+`--approve` fills the Approval lines, writes `.goal/contract.lock`, and then runs Phases 4 to 8. Without a new approval (a resume), drop `--approve`. If the user's goal text sets an iteration cap, pass it as the last argument, for example `--approve 30`.
+
+Then tell the user, in at most 4 lines: the run has started; it builds one feature at a time on a `goal/...` branch, and a hook blocks pushes and deploys; they can keep this chat open and you will summarize when it ends; and to run it outside the chat instead, run this from the project root:
+
+```
+"${CLAUDE_PLUGIN_ROOT}/scripts/run-loop.sh"
+```
+
+When the background run ends, go to Phase 9.
+
+## Phase 4: Working branch (done by the runner)
+
+The runner does this itself, once: `git init` if needed, switch from `main`/`master` to `goal/<slug>`, commit the contract, and log `- Base: <sha>` under `### Setup` in `.goal/progress.md`. Never push. Never merge into `main`/`master`. Never force anything.
+
+Phases 5 to 8 below run inside headless runner sessions. Follow them exactly when a runner prompt sends you here.
 
 ## Phase 5: Plan
 
-Spawn `planner`. It writes `.goal/features.json`. Then validate the file:
+Spawn `goal-to-done:planner`. It writes `.goal/features.json`. Then validate the file:
 
 ```bash
-jq -e '.features | length >= 1' .goal/features.json >/dev/null 2>&1 || python3 -c "import json;json.load(open('.goal/features.json'))"
+python3 -m json.tool .goal/features.json
 ```
 
 Check that `contract_sha256` equals the lock and every contract item number appears in at least one feature's `contract_items`. If not, spawn the planner once more with the exact gaps. Commit: `chore(goal): plan features`.
@@ -96,14 +113,14 @@ One iteration = one feature, one builder run, one reviewer run. Never work on tw
 
 Repeat:
 
-1. Lock check. Stop on `LOCK_BROKEN`.
+1. Lock check (the runner already did it in headless runs).
 2. Stop rules (check every iteration):
    - Iterations used ≥ cap. The cap is 60 unless the user's goal text sets another number. Count iterations from `### Iteration` headings in `.goal/progress.md`.
    - More than 50% of features are `blocked`. Stop building and go to Phase 8 with the reason.
    - No open features (`passes` false and `blocked` false). Go to Phase 7.
 3. Pick the first open feature in file order.
-4. Spawn `builder` with: the feature object as JSON, the never-touch list, and the latest reviewer FAIL output for this feature if there is one.
-5. Spawn `reviewer` (fresh context) with: the feature object as JSON, the never-touch list, and the commit sha the builder reported. Do not pass the builder's summary.
+4. Spawn `goal-to-done:builder` with: the feature object as JSON, the never-touch list, and the latest reviewer FAIL output for this feature if there is one.
+5. Spawn `goal-to-done:reviewer` (fresh context) with: the feature object as JSON, the never-touch list, and the commit sha the builder reported. Do not pass the builder's summary.
 6. Update `.goal/features.json` yourself. You are the only one who changes status fields.
    - PASS: `passes` true.
    - FAIL: `attempts` + 1. If `attempts` reaches 3, `blocked` true.
@@ -123,7 +140,7 @@ When the builder or reviewer reports that something needs a human (merge, deploy
 ## Phase 7: Final evaluation
 
 1. Lock check.
-2. Spawn `evaluator` with the path to `.goal/CONTRACT.md` and nothing else from the build. It checks every item itself. Log `### Evaluation <round> · <its SUMMARY line>` under `## Log`.
+2. Spawn `goal-to-done:evaluator` with the path to `.goal/CONTRACT.md` and nothing else from the build. It checks every item itself. Log `### Evaluation <round> · <its SUMMARY line>` under `## Log`.
 3. For each item it marks FAIL, add a new feature to `.goal/features.json` with the next free id, `contract_items` set to that item, `verify` set to the evaluator's failing check, `passes` false, `attempts` 0, `blocked` false. Commit and go back to Phase 6.
 4. Run at most 3 evaluator rounds in total (count `### Evaluation` headings). After the third, go to Phase 8.
 5. Items the evaluator marks `HUMAN` get no feature; add them to "Waiting for human".
@@ -143,7 +160,7 @@ Never write `DONE` without a command and output you saw in the evaluator's resul
 
 ## Phase 9: Final summary
 
-Reply to the user in at most 8 lines: how many items are DONE out of total, the branch name, blocked count, the top "Waiting for human" items, and the path `.goal/EVIDENCE.md`. No long recap.
+Read `.goal/EVIDENCE.md` and the runner's last output line (it says why it stopped). Reply to the user in at most 8 lines: how many items are DONE out of total, the branch name, blocked count, the top "Waiting for human" items, and the path `.goal/EVIDENCE.md`. No long recap.
 
 ## Hard rules
 

@@ -21,6 +21,7 @@ You validate a goal before anyone spends effort building it. You do not write co
    - Conflicting? Two criteria that cannot both be true.
    - Scope: can it be done in at most 40 small features? If not, propose a smaller first milestone.
 4. Rewrite "done" into numbered criteria. Each one names the exact command, test, file, or screenshot that proves it, and the expected result.
+5. List the commands the build will need to run (install, build, test, run). Every command in a criterion's check must be covered by one of them, because the headless run can only run commands the user approved.
 
 ## Verdict rules
 
@@ -41,6 +42,9 @@ CRITERIA:
 
 NEVER TOUCH:
 - <path, branch, system, or data the agents must not change>
+
+COMMANDS:
+- <Claude Code permission rules for the stack's install, build, test, and run commands, one per line, for example `Bash(npm test *)`, `Bash(npm ci *)`, `Bash(node *)`. Program plus subcommand, never a catch-all like `Bash(*)` or `Bash(git *)`. Never push, deploy, publish, or sudo>
 
 HUMAN STEPS:
 - <merge, deploy, keys, payments, accounts; or "none">

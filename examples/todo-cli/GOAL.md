@@ -20,7 +20,7 @@ Never touch: anything outside this folder.
 
 ## What you should get back
 
-- `.goal/CONTRACT.md` and `.goal/contract.lock`
+- `.goal/CONTRACT.md`, `.goal/contract.lock`, and `.goal/allow`
 - `.goal/features.json` with every feature passing
 - `.goal/progress.md` with one entry per iteration
 - `.goal/EVIDENCE.md` with a command and its output for each item above
@@ -31,5 +31,6 @@ Never touch: anything outside this folder.
 
 - [`CONTRACT.md`](example-output/CONTRACT.md): the approved contract
 - [`contract.lock`](example-output/contract.lock): its sha256 (`sha256sum CONTRACT.md` matches)
+- [`allow`](example-output/allow): the commands approved with the contract
 - [`features.json`](example-output/features.json): 10 features, all passing; F006 failed review once before passing
 - [`EVIDENCE.md`](example-output/EVIDENCE.md): the final report

@@ -1,0 +1,17 @@
+{
+  "description": "goal-to-done guard: while a goal contract is locked, block git push, deploy and publish commands, and any change to .goal/CONTRACT.md, .goal/contract.lock, or .goal/allow.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

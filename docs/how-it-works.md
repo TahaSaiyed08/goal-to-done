@@ -8,7 +8,7 @@ Reads your repo and researches the goal (web search when available). It checks i
 
 ## 2. Acceptance contract
 
-The validator's output becomes `.goal/CONTRACT.md`: criteria, a never-touch list, and assumptions. You approve it once. Its sha256 is stored in `.goal/contract.lock`. If the contract changes later, the evaluator refuses to verify against it.
+The validator's output becomes `.goal/CONTRACT.md`: criteria, a never-touch list, assumptions, and the commands the run may use (also written to `.goal/allow`). You approve it once. The runner stores its sha256 in `.goal/contract.lock`, re-checks it before every step, and passes only the approved commands to each session with `--allowedTools`. A `PreToolUse` hook blocks edits to the contract, the lock, and the allow list, plus `git push` and common deploy commands, while the lock exists.
 
 ## 3. Planner
 
@@ -28,7 +28,7 @@ State lives on disk and in git. Run `/goal-to-done` again with no goal and it re
 
 ## 5. Final evaluator
 
-Checks every contract item on a clean copy of the committed code (`git archive HEAD`). It trusts commands and output, never what an agent said. Each item is PASS, FAIL, or HUMAN (needs a person). Failed items become new features and go back to the build loop, for at most 3 evaluation rounds.
+Checks every contract item on a clean copy of the committed code (`git archive HEAD` into `.goal/.eval/`, ignored by git). It runs the install and build steps there first, and runs every check as one `cd .goal/.eval && <command>` call, because shell state does not carry over between calls. It trusts commands and output, never what an agent said. Each item is PASS, FAIL, or HUMAN (needs a person). Failed items become new features and go back to the build loop, for at most 3 evaluation rounds.
 
 ## 6. Evidence report
 
@@ -39,7 +39,8 @@ Checks every contract item on a clean copy of the committed code (`git archive H
 | File | Written by | Purpose |
 |---|---|---|
 | `CONTRACT.md` | validator, approved by you | The finish line |
-| `contract.lock` | skill | sha256 of the approved contract |
+| `contract.lock` | runner | sha256 of the approved contract |
+| `allow` | orchestrator, approved by you | Commands the run may use |
 | `features.json` | planner; status fields only by the orchestrator | The plan and its status |
 | `progress.md` | orchestrator | Run log and "Waiting for human" list |
 | `EVIDENCE.md` | orchestrator, from the evaluator's result | Final proof |
@@ -48,6 +49,8 @@ Each feature in `features.json` has `id`, `title`, `contract_items`, `verify`, `
 
 The reviewer and evaluator have no Write or Edit tools, so they cannot fix what they judge.
 
-## Headless runner
+## Runner
 
-`scripts/run-loop.sh [max_iterations]` runs the build loop without a chat: one `claude -p` session per feature, with the plugin loaded via `--plugin-dir`. It checks the contract lock every pass, runs the final evaluation when no features are open, and stops on a changed contract (exit 2), over half blocked (3), three passes with no progress (4), or the cap (5). `scripts/run-loop.sh --check` only prints lock status and feature counts. It needs `bash` and `claude`; `jq` is used when present.
+After you approve, `/goal-to-done` starts `scripts/run-loop.sh --approve` in the background. It locks the contract, creates the `goal/...` branch, then runs one fresh `claude -p` session per step: planning, each build iteration, each evaluation round, and the report. It loads the plugin with `--plugin-dir` only when the plugin is not already installed.
+
+It counts iterations and evaluation rounds from the `### Iteration` and `### Evaluation` headings in `.goal/progress.md`, the same rule the skill uses, so the caps hold across restarts. It stops on a changed contract, over half the features blocked, three runs in a row with no progress, or the iteration cap (60 by default). Before any stop except a changed contract, it runs the report phase so `.goal/EVIDENCE.md` exists and says why it stopped. On a changed contract it writes a short note there instead. It needs `bash`, `git`, `python3`, and `claude`.

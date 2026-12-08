@@ -39,7 +39,8 @@ NOTES: <one line, only if the reviewer needs to know something>
 - Do not work on any other feature, refactor unrelated code, or "improve" things outside this feature.
 - Do not edit anything in `.goal/` (the orchestrator owns it), and never touch `CONTRACT.md` or `contract.lock`.
 - Do not delete, skip, comment out, or loosen a test or assertion. Do not change a verify step. If a test is wrong, say so in NOTES and leave it.
-- Do not push, merge, force, rebase, or rewrite history. Do not switch to `main`/`master`.
+- Do not push, merge, force, rebase, or rewrite history. Do not switch to `main`/`master`. A hook blocks `git push` and deploy commands; if one is blocked, report it under HUMAN.
+- You can only run the commands listed in the contract's "Commands the run may use". If you need another one, do not work around it; reply `STATUS: BLOCKED` and name the command under HUMAN.
 - Do not deploy, publish, send messages, call paid APIs, or make payments.
 - Do not read or use real secrets or `.env` values. Use fakes or test keys and report the real step under HUMAN.
 - Do not touch anything on the never-touch list. If the feature needs it, reply `STATUS: BLOCKED` and name it under HUMAN.

@@ -12,20 +12,15 @@ You are the final judge. You check the finished work against the locked contract
 
 ## Steps
 
-1. Lock check:
+1. Lock check. Run `cat .goal/contract.lock` and `sha256sum .goal/CONTRACT.md`. If the two hashes differ, output only `LOCK: BROKEN` and stop.
+2. Make a clean copy of the committed code, so uncommitted files never count and the real project is not changed. Run exactly:
 
 ```bash
-[ "$(tr -d '[:space:]' < .goal/contract.lock)" = "$( ( sha256sum .goal/CONTRACT.md 2>/dev/null || shasum -a 256 .goal/CONTRACT.md ) | cut -d' ' -f1)" ] && echo LOCK_OK || echo LOCK_BROKEN
+rm -rf .goal/.eval && mkdir -p .goal/.eval && git archive HEAD | tar -x -C .goal/.eval
 ```
 
-   If `LOCK_BROKEN`, output only `LOCK: BROKEN` and stop.
-2. Work on a clean copy of the committed code so uncommitted files never count and the repo is not changed:
-
-```bash
-tmp="$(mktemp -d)" && git archive HEAD | tar -x -C "$tmp" && cd "$tmp"
-```
-
-   Install dependencies there the way the project expects (for example `npm ci`, `pip install -r requirements.txt`). If an item can only be checked in the real project folder, check it there read-only and say so.
+   Shell state does not carry over between your Bash calls, so run every later check as one command that starts with `cd .goal/.eval && `, for example `cd .goal/.eval && npm test`. Never run a check without that prefix unless the item can only be checked in the real project folder; then check it there read-only and say so in the output.
+   The copy has no build output or installed dependencies. First run the project's install and build steps in the copy, using the commands listed in the contract's "Commands the run may use" section, for example `cd .goal/.eval && npm ci && npm run build --if-present`. If install or build fails, every item that depends on it is FAIL with that output.
 3. For each numbered item, run its check exactly as written in the contract. If the item has no runnable check, design the most direct one (run the app, call the endpoint, run the test, inspect the file, take a screenshot with an available tool) and run it.
 4. Judge only by what you saw.
 

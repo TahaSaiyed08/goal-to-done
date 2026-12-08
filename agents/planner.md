@@ -44,7 +44,7 @@ Write `.goal/features.json` exactly in this shape, with 2-space indent and one k
 
 Ids are `F001`, `F002`, ... in order. Every feature starts with `passes` false, `attempts` 0, `blocked` false.
 
-After writing, validate it with `jq . .goal/features.json` (or `python3 -m json.tool` if jq is missing). Fix it if invalid.
+After writing, validate it with `python3 -m json.tool .goal/features.json`. Fix it if invalid.
 
 ## Reply
 

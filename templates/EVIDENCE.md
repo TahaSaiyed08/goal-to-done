@@ -3,6 +3,7 @@
 Goal: <goal>
 Contract sha256: <hash> (matches .goal/contract.lock: yes | no)
 Result: <n> of <total> items DONE
+Stopped: <reason, only if the run stopped early; otherwise delete this line>
 
 ## Scope
 

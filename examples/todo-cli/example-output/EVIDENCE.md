@@ -1,7 +1,7 @@
 # Evidence Report
 
 Goal: Build a todo CLI in Node that stores items in todos.json, with a passing test suite.
-Contract sha256: 0998c236b6c83cafb6533fb17b0b5ecc1f19600388a08a4372ee613a25b4d3ca (matches .goal/contract.lock: yes)
+Contract sha256: 3c4230b3f7df437d816bb5504dd0008ac5a813c82c6a5b96d6a16025cbf8f3d0 (matches .goal/contract.lock: yes)
 Result: 7 of 7 items DONE
 
 ## Scope
