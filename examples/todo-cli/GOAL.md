@@ -22,4 +22,14 @@ Never touch: anything outside this folder.
 
 - `.goal/CONTRACT.md` and `.goal/contract.lock`
 - `.goal/features.json` with every feature passing
+- `.goal/progress.md` with one entry per iteration
 - `.goal/EVIDENCE.md` with a command and its output for each item above
+
+## Example output
+
+[`example-output/`](example-output/) shows what these files look like after a run. It is example output for reading, not a live run: the command outputs come from a reference build of this CLI, while commit shas and counts are illustrative.
+
+- [`CONTRACT.md`](example-output/CONTRACT.md): the approved contract
+- [`contract.lock`](example-output/contract.lock): its sha256 (`sha256sum CONTRACT.md` matches)
+- [`features.json`](example-output/features.json): 10 features, all passing; F006 failed review once before passing
+- [`EVIDENCE.md`](example-output/EVIDENCE.md): the final report

@@ -18,19 +18,21 @@ Splits the contract into 10 to 40 small features in `.goal/features.json`. Each 
 
 For each feature:
 
-1. A fresh **builder** implements that one feature, runs its verify steps, commits, and notes it in `.goal/progress.md`.
-2. A fresh **reviewer** ignores the builder's claims, runs the verify steps itself, and returns PASS or FAIL.
-3. Three FAILs mark the feature `blocked`. The loop moves on.
+1. A fresh **builder** implements that one feature, runs its verify steps, and commits on the working branch (`goal/<slug>` if you were on `main`).
+2. A fresh **reviewer** gets the feature and the commit sha, not the builder's summary. It checks the diff for deleted or skipped tests, runs the verify steps itself, and returns PASS or FAIL.
+3. The orchestrator updates `features.json` and logs the iteration in `.goal/progress.md`. Three FAILs mark the feature `blocked`. The loop moves on.
 
-State lives on disk and in git, so a session can stop and resume.
+Only one feature is in progress at a time. The loop stops at 60 iterations (or the number in your goal), or when more than half the features are blocked.
+
+State lives on disk and in git. Run `/goal-to-done` again with no goal and it resumes from `.goal/progress.md` instead of starting over.
 
 ## 5. Final evaluator
 
-Checks every contract item against the running app and tests. It trusts commands and output, never what an agent said. Failed items become new features and go back to the build loop.
+Checks every contract item on a clean copy of the committed code (`git archive HEAD`). It trusts commands and output, never what an agent said. Each item is PASS, FAIL, or HUMAN (needs a person). Failed items become new features and go back to the build loop, for at most 3 evaluation rounds.
 
 ## 6. Evidence report
 
-`.goal/EVIDENCE.md` lists each contract item as DONE with proof (command + output, or a screenshot path) or NOT VERIFIED with a reason. It also lists blocked features and everything waiting for a human.
+`.goal/EVIDENCE.md` lists each contract item as DONE with proof (command + output, or a screenshot path) or NOT VERIFIED with a reason. It also gives the scope (branch, commit range, files changed), blocked features, and everything waiting for a human.
 
 ## Files in `.goal/`
 
@@ -38,8 +40,14 @@ Checks every contract item against the running app and tests. It trusts commands
 |---|---|---|
 | `CONTRACT.md` | validator, approved by you | The finish line |
 | `contract.lock` | skill | sha256 of the approved contract |
-| `features.json` | planner, updated by the loop | The plan and its status |
-| `progress.md` | builder, reviewer | Run log |
-| `EVIDENCE.md` | evaluator | Final proof |
+| `features.json` | planner; status fields only by the orchestrator | The plan and its status |
+| `progress.md` | orchestrator | Run log and "Waiting for human" list |
+| `EVIDENCE.md` | orchestrator, from the evaluator's result | Final proof |
 
-`scripts/run-loop.sh` checks the contract lock and prints feature status at any time.
+Each feature in `features.json` has `id`, `title`, `contract_items`, `verify`, `passes`, `attempts`, and `blocked`. The file also stores `contract_sha256`.
+
+The reviewer and evaluator have no Write or Edit tools, so they cannot fix what they judge.
+
+## Headless runner
+
+`scripts/run-loop.sh [max_iterations]` runs the build loop without a chat: one `claude -p` session per feature, with the plugin loaded via `--plugin-dir`. It checks the contract lock every pass, runs the final evaluation when no features are open, and stops on a changed contract (exit 2), over half blocked (3), three passes with no progress (4), or the cap (5). `scripts/run-loop.sh --check` only prints lock status and feature counts. It needs `bash` and `claude`; `jq` is used when present.

@@ -1,12 +1,15 @@
 # Progress
 
-Append one entry per builder or reviewer run. Newest at the bottom.
+Goal: <goal text, verbatim>
 
-## <timestamp> F001 builder
-- Changed: <files>
-- Verify run: <command> -> <result>
-- Commit: <short sha>
+## Waiting for human
 
-## <timestamp> F001 reviewer
-- Result: PASS | FAIL
-- Proof: <command> -> <output summary>
+- <one line per step a person must do; "none" if empty>
+
+## Log
+
+Newest at the bottom. The orchestrator appends one entry per iteration (`### Iteration <n> · <id> · <PASS|FAIL|BLOCKED>`) and per evaluation (`### Evaluation <n> · <summary>`).
+
+### Intake
+- Stack: <languages, frameworks, test command>
+- Git: <repo or not, branch>

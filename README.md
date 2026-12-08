@@ -71,30 +71,42 @@ Lovable and Replit are great for fast app scaffolds in their stack. Ralph loops 
 
 ## What you get back
 
-An excerpt of `EVIDENCE.md` for the [todo CLI example](examples/todo-cli/GOAL.md), shortened for space:
+The [`EVIDENCE.md`](examples/todo-cli/example-output/EVIDENCE.md) from the [todo CLI example](examples/todo-cli/GOAL.md), shortened for space:
 
 ```markdown
 # Evidence Report
 
-Goal: Build a todo CLI in Node.
-Contract sha256: 9f2c41e0...b7d3 (matches .goal/contract.lock: yes)
+Goal: Build a todo CLI in Node that stores items in todos.json, with a passing test suite.
+Contract sha256: 0998c236...d3ca (matches .goal/contract.lock: yes)
+Result: 7 of 7 items DONE
 
-| # | Criterion                              | Status       | Proof |
-|---|----------------------------------------|--------------|-------|
-| 1 | `add` creates an item and prints its id | DONE         | `node todo.js add "buy milk"` -> `Added #1` |
-| 2 | `list` shows id, text, done state       | DONE         | `node todo.js list` -> `#1 [ ] buy milk` |
-| 3 | `done <id>` marks an item done          | DONE         | `node todo.js done 1 && node todo.js list` -> `#1 [x] buy milk` |
-| 5 | Data persists in todos.json             | DONE         | `cat todos.json` -> `[{"id":1,"text":"buy milk","done":true}]` |
-| 7 | `npm test` passes                       | DONE         | `npm test` -> `4 passing (31ms)` |
-| 8 | Published to npm                        | NOT VERIFIED | Needs your npm token. See "Waiting for human". |
+| # | Criterion                               | Status | Proof |
+|---|-----------------------------------------|--------|-------|
+| 1 | `add` creates an item and prints its id | DONE   | `node todo.js add "buy milk"` -> exit 0: `Added #1` |
+| 2 | `list` prints id, text, and done state  | DONE   | `node todo.js list` -> exit 0: `#1 [ ] buy milk` |
+| 3 | `done <id>` marks that item done        | DONE   | `node todo.js done 1 && node todo.js list` -> `#1 [x] buy milk` |
+| 6 | Unknown id errors and exits non-zero    | DONE   | `node todo.js done 99; echo $?` -> `No todo with id 99`, `1` |
+| 7 | `npm test` passes and covers all commands | DONE | `npm test` -> exit 0: `# pass 5`, `# fail 0` |
 
 ## Blocked features
 - None
 
 ## Waiting for human
-- `npm publish` (needs your credentials)
 - Merge branch `goal/todo-cli` into `main`
 ```
+
+An item the evaluator could not prove is marked `NOT VERIFIED` with the reason, never `DONE`.
+
+## Long runs without a chat open
+
+After the contract is locked and planned, `scripts/run-loop.sh` (in the plugin folder) can keep building headless, one feature per fresh `claude -p` session:
+
+```bash
+/path/to/goal-to-done/scripts/run-loop.sh 60      # up to 60 iterations
+/path/to/goal-to-done/scripts/run-loop.sh --check # lock status and feature counts
+```
+
+It checks the contract lock before every pass and stops when no features are open, when over half are blocked, or at the cap. Builders need to run your test commands, so set `GTD_PERMISSION_MODE` or `GTD_CLAUDE_FLAGS` (for example `--allowedTools "Bash(npm *) Bash(git *)"`) to what you are comfortable with.
 
 ## Safety
 

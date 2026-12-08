@@ -25,4 +25,4 @@ Yes. Anything with checkable outcomes: backends, CLIs, Android apps, data pipeli
 Run `/reload-plugins` or restart Claude Code. The namespaced form `/goal-to-done:goal-to-done` also works.
 
 **How do I see progress mid-run?**
-Read `.goal/progress.md`, or run `scripts/run-loop.sh` from the plugin to see the lock status and feature counts.
+Read `.goal/progress.md`, or run `scripts/run-loop.sh --check` from the plugin folder to see the lock status and feature counts.

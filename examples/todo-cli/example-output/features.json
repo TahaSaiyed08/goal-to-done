@@ -1,0 +1,144 @@
+{
+  "contract_sha256": "0998c236b6c83cafb6533fb17b0b5ecc1f19600388a08a4372ee613a25b4d3ca",
+  "features": [
+    {
+      "id": "F001",
+      "title": "Create package.json with npm test script",
+      "contract_items": [
+        7
+      ],
+      "verify": [
+        "npm test -> exit 0 (runner starts, no test files yet is allowed)",
+        "jq -r .scripts.test package.json -> node --test"
+      ],
+      "passes": true,
+      "attempts": 0,
+      "blocked": false
+    },
+    {
+      "id": "F002",
+      "title": "Add todo.js entry point with usage message",
+      "contract_items": [
+        6
+      ],
+      "verify": [
+        "node todo.js -> prints 'Usage: todo <add|list|done|delete> [args]', exit 1"
+      ],
+      "passes": true,
+      "attempts": 0,
+      "blocked": false
+    },
+    {
+      "id": "F003",
+      "title": "Load and save todos.json",
+      "contract_items": [
+        5
+      ],
+      "verify": [
+        "node todo.js list in an empty folder -> 'No todos', exit 0, no crash when todos.json is missing"
+      ],
+      "passes": true,
+      "attempts": 0,
+      "blocked": false
+    },
+    {
+      "id": "F004",
+      "title": "Implement add command",
+      "contract_items": [
+        1,
+        5
+      ],
+      "verify": [
+        "node todo.js add \"buy milk\" -> 'Added #1', exit 0",
+        "cat todos.json -> contains \"text\": \"buy milk\""
+      ],
+      "passes": true,
+      "attempts": 0,
+      "blocked": false
+    },
+    {
+      "id": "F005",
+      "title": "Implement list command",
+      "contract_items": [
+        2
+      ],
+      "verify": [
+        "node todo.js list -> '#1 [ ] buy milk'"
+      ],
+      "passes": true,
+      "attempts": 0,
+      "blocked": false
+    },
+    {
+      "id": "F006",
+      "title": "Implement done command",
+      "contract_items": [
+        3,
+        5
+      ],
+      "verify": [
+        "node todo.js done 1 && node todo.js list -> '#1 [x] buy milk'"
+      ],
+      "passes": true,
+      "attempts": 1,
+      "blocked": false
+    },
+    {
+      "id": "F007",
+      "title": "Implement delete command",
+      "contract_items": [
+        4,
+        5
+      ],
+      "verify": [
+        "node todo.js add \"walk dog\" && node todo.js delete 2 && node todo.js list -> only '#1 [x] buy milk'"
+      ],
+      "passes": true,
+      "attempts": 0,
+      "blocked": false
+    },
+    {
+      "id": "F008",
+      "title": "Error on unknown id",
+      "contract_items": [
+        6
+      ],
+      "verify": [
+        "node todo.js done 99 -> stderr 'No todo with id 99', exit 1",
+        "node todo.js delete 99 -> exit 1"
+      ],
+      "passes": true,
+      "attempts": 0,
+      "blocked": false
+    },
+    {
+      "id": "F009",
+      "title": "Add tests for add, list, done, delete",
+      "contract_items": [
+        7
+      ],
+      "verify": [
+        "npm test -> exit 0, '# fail 0'",
+        "grep -E \"test\\('(add|list|done|delete)'\" test/todo.test.js -> 4 matches"
+      ],
+      "passes": true,
+      "attempts": 0,
+      "blocked": false
+    },
+    {
+      "id": "F010",
+      "title": "Add test for unknown id and isolate test data",
+      "contract_items": [
+        6,
+        7
+      ],
+      "verify": [
+        "npm test -> exit 0, '# tests 5'",
+        "git status --short after npm test -> no todos.json created by tests"
+      ],
+      "passes": true,
+      "attempts": 0,
+      "blocked": false
+    }
+  ]
+}
