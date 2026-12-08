@@ -1,6 +1,6 @@
-# goal-to-done
+# goal-to-done: Claude Code plugin for autonomous coding with a locked definition of done
 
-**A Claude Code plugin that checks your goal before it builds, locks your definition of done by hash, and proves every item in `.goal/EVIDENCE.md`.**
+goal-to-done is a **Claude Code plugin** that runs an **autonomous coding agent** loop, built on **loop engineering**: it checks your goal before building, turns your **definition of done** into hash-locked **acceptance criteria**, and proves every item in `.goal/EVIDENCE.md`.
 
 `1 Validate the goal (before any build tokens)` → `2 You approve one contract, sha256-locked and hook-enforced` → `3 EVIDENCE.md: a command and its output for every item`
 
@@ -8,7 +8,9 @@
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-D97757.svg)](https://code.claude.com/docs/en/plugins)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-## What you get back
+> **Status: early (v0.1.0), tested with stubs; live run reports welcome.** The runner, hook, and plugin manifest pass automated checks against a stubbed `claude` CLI. No full run against a live model has been recorded yet. See [what is not verified yet](#status-what-is-tested-and-what-is-not-verified-yet).
+
+## Example output: proof for every acceptance criterion
 
 An excerpt of the [`EVIDENCE.md`](examples/todo-cli/example-output/EVIDENCE.md) from the [todo CLI example](examples/todo-cli/GOAL.md). It is illustrative: the outputs come from a reference build, the shas and counts are made up.
 
@@ -25,7 +27,7 @@ Contract sha256: 3c4230b3...f3d0 (matches .goal/contract.lock: yes)
 
 An item the evaluator could not prove is `NOT VERIFIED` with the reason. It is never marked `DONE` without a command and output.
 
-## Install
+## Install the Claude Code plugin
 
 Inside Claude Code:
 
@@ -37,7 +39,7 @@ Inside Claude Code:
 
 You need Claude Code, git, and Python 3. Your project's own tools (Node, Python, Gradle, and so on) must be installed for the agents to run them.
 
-## Use
+## Usage: one goal, one approval
 
 In your project folder (an empty folder works):
 
@@ -52,7 +54,37 @@ In your project folder (an empty folder works):
 
 To resume a stopped run, or see progress: `/goal-to-done:run` or `/goal-to-done:run status`.
 
-## How it works
+## Demo: what a run looks like
+
+An illustrative transcript of the flow, shortened. It is not a recorded run.
+
+```text
+> /goal-to-done Build a todo CLI in Node. Done when: add/list/done/delete work, data saved to todos.json, npm test passes.
+
+Validator: FEASIBLE. 7 checkable criteria. One question:
+  Should an unknown id exit non-zero? > yes
+
+Contract (.goal/CONTRACT.md)
+  1. `node todo.js add "buy milk"` adds an item and prints its id
+  ...
+  7. `npm test` exits 0 and covers add, list, done, delete
+  Never touch: main on any remote, production, real secrets, billing
+  Commands the run may use: Bash(npm test *), Bash(node *), Bash(git commit *), ...
+
+Approve this contract? It also approves the listed commands.
+  > Approve and start
+
+Run started on branch goal/todo-cli. A hook blocks pushes and deploys.
+  ... planner: 10 features ... F001 PASS ... F002 FAIL, retry ... F002 PASS ...
+  ... evaluator round 1: 7 of 7 PASS ...
+
+7 of 7 items DONE. Branch goal/todo-cli. 0 blocked. Nothing waiting for a human.
+Read .goal/EVIDENCE.md
+```
+
+The real files from this example are in [examples/todo-cli/example-output](examples/todo-cli/example-output/).
+
+## How it works: validate, lock, build, review, evaluate, prove
 
 ```mermaid
 flowchart TD
@@ -75,7 +107,7 @@ Everything lives in `.goal/` in your repo: `CONTRACT.md`, `contract.lock`, `allo
 
 More detail: [docs/how-it-works.md](docs/how-it-works.md).
 
-## Safety
+## Safety: hook-enforced guard rails
 
 While a contract is locked in a folder, a `PreToolUse` hook in this plugin blocks:
 
@@ -87,7 +119,7 @@ The runner also re-hashes the contract before every step. If it changed, the run
 
 The agents are also instructed not to use real keys, payments, or anything on the never-touch list; those go to "Waiting for human" in the report. That part is instruction, not enforcement. The hook matches commands as written, so a determined workaround (a script that pushes, a variable holding the path) can get past it. It is a guard rail, not a sandbox.
 
-## How it compares
+## How it compares to Ralph loops, Spec Kit, and other agent harnesses
 
 None of the pieces is new, and the closest projects below do a lot of it well. The combination here is: a validator that runs before building, a user-approved contract locked by hash and guarded by a hook, and one evidence row per contract item.
 
@@ -101,7 +133,7 @@ None of the pieces is new, and the closest projects below do a lot of it well. T
 
 If you only need one of these pieces, those projects may suit you better.
 
-## Advanced
+## Advanced: runner, environment variables, and exit codes
 
 The runner is `scripts/run-loop.sh` in the plugin folder; `/goal-to-done:run` calls it for you. It prints why it stopped. Overrides, for people who want them:
 
@@ -109,12 +141,58 @@ The runner is `scripts/run-loop.sh` in the plugin folder; `/goal-to-done:run` ca
 - `GTD_GUARD=off` turns the safety hook off
 - Exit codes: 0 done, 1 setup error, 2 contract changed, 3 over half blocked, 4 stalled, 5 cap reached, 6 no report written
 
-## Standing on the shoulders of
+## Credits: prior work this builds on
 
 - Anthropic, [Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents): initializer plus coding agent, a JSON feature list, a progress file.
 - Geoffrey Huntley, [the Ralph loop](https://ghuntley.com/ralph/): keep a fresh agent working until the job is done.
 - Addy Osmani, [Loop Engineering](https://oreilly.com/radar/loop-engineering): designing the loop, not just the prompt.
 - [Proof of Done](https://gist.github.com/sshlg/5aa710ee253cb109ea82bb482a699b8f): the DONE / PROOF / SCOPE / NOT VERIFIED completion format.
+
+## Status: what is tested and what is not verified yet
+
+Tested here: JSON manifests parse, `bash -n` and shellcheck are clean, `claude plugin validate .` passes, a local marketplace install works, the safety hook passes 36 allow/block cases, and the runner passes 10 scenarios (finish, over half blocked, tampered contract, compact JSON, missing report, iteration cap, stall, plugin already installed, no lock, status) against a stubbed `claude`.
+
+Not verified without a live, logged-in run:
+
+- Real agents following the prompts end to end and producing a real `EVIDENCE.md`.
+- That picking "Approve and start" keeps the skill's `allowed-tools` grant, so the runner starts without a prompt.
+- That `${CLAUDE_PLUGIN_ROOT}` is substituted inside `allowed-tools` rules in practice.
+- That `--allowedTools` rules cover Bash calls made by subagents inside `claude -p`.
+- That the hook fires on a live tool call (only hook loading was confirmed).
+
+If you run it, please [open an issue](https://github.com/TahaSaiyed08/goal-to-done/issues) with your `.goal/progress.md` and `.goal/EVIDENCE.md`, good or bad.
+
+## FAQ
+
+Full list: [docs/faq.md](docs/faq.md).
+
+### How do I make Claude Code finish a whole project autonomously?
+
+Install goal-to-done, run `/goal-to-done <goal>. Done when: <checks>`, approve the contract once, and the runner builds and verifies in the background. Each feature gets a fresh builder session and a separate reviewer, then a final evaluator checks every contract item and writes `.goal/EVIDENCE.md`. It stops at 60 iterations unless your goal sets another cap.
+
+### How is goal-to-done different from a Ralph loop?
+
+A Ralph loop reruns an agent until it decides it is done; goal-to-done stops only when an independent evaluator proves each item of a contract you approved. It borrows Ralph's fresh session per step, and adds a goal check before building, a sha256 lock on the finish line, a reviewer per feature, and a per-item evidence report.
+
+### How do I stop an AI coding agent from saying done too early?
+
+Write "done" as checkable acceptance criteria, lock them, and have a separate agent with no write access verify each one by running commands. goal-to-done does this: the reviewer and evaluator have no Write or Edit tools, the evaluator checks a clean copy of the committed code, and any item without a command and its output is reported as `NOT VERIFIED`.
+
+### Does it work with my stack?
+
+Yes, if "done" can be proven by commands on your machine: web, backend, CLI, library, or data projects in any language. The validator lists your stack's install, build, and test commands for the contract. UI and mobile goals work only as far as commands prove them (unit tests, a Gradle build, a screenshot tool); other items come back `NOT VERIFIED`.
+
+### Is it safe to leave running?
+
+It is built for it: work stays on a `goal/...` branch, and a hook blocks pushes, deploys, and contract edits, but it is a guard rail, not a sandbox. Sessions only get the commands you approved in the contract, and the run stops at its iteration cap, on a stall, or when over half the features are blocked. Real keys and payments are kept out by instruction, not enforcement. Use a repo you can reset and review the branch before you merge.
+
+## Roadmap
+
+1. Live end-to-end validation on the todo CLI example, plus a recorded demo.
+2. Confirm or fix each item in [not verified yet](#status-what-is-tested-and-what-is-not-verified-yet).
+3. Ship the hook and runner tests in the repo, with CI running them on every PR.
+4. Worked examples for a Python backend and an Android (Gradle) project.
+5. A plugin icon for the plugin directory listing.
 
 ## More
 
@@ -122,7 +200,12 @@ The runner is `scripts/run-loop.sh` in the plugin folder; `/goal-to-done:run` ca
 - [Worked example: todo CLI](examples/todo-cli/GOAL.md)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
+- [Security policy](SECURITY.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
+- [Citation](CITATION.cff)
 
 ## License
 
 [MIT](LICENSE) © 2026 Taha Saiyed
+
+If goal-to-done saves you a run that said "done" too early, a star helps other people find it.

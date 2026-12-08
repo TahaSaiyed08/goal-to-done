@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use goal-to-done, please cite it as below."
+title: "goal-to-done: Claude Code plugin for autonomous coding with a locked definition of done"
+type: software
+authors:
+  - family-names: Saiyed
+    given-names: Taha
+license: MIT
+repository-code: "https://github.com/TahaSaiyed08/goal-to-done"
+url: "https://github.com/TahaSaiyed08/goal-to-done"
+version: 0.1.0
+date-released: 2026-12-07
+abstract: "A Claude Code plugin that validates a goal, locks user-approved acceptance criteria by sha256, builds feature by feature with an independent reviewer, and writes a per-item evidence report."
+keywords:
+  - claude-code
+  - autonomous-agents
+  - loop-engineering
+  - definition-of-done
+  - acceptance-criteria

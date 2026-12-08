@@ -11,7 +11,13 @@
       "source": "./",
       "description": "Validate a goal, lock an acceptance contract, build with independent review, and prove every item in .goal/EVIDENCE.md.",
       "category": "productivity",
-      "tags": ["autonomous", "agents", "verification"]
+      "tags": [
+        "autonomous-agents",
+        "loop-engineering",
+        "acceptance-criteria",
+        "definition-of-done",
+        "verification"
+      ]
     }
   ]
 }

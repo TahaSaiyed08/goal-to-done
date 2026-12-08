@@ -8,6 +8,8 @@ All notable changes are listed here. Format follows [Keep a Changelog](https://k
 - `hooks/hooks.json` and `scripts/guard.py`: while a contract is locked, block `git push`, common deploy and publish commands, and edits to `.goal/CONTRACT.md`, `.goal/contract.lock`, and `.goal/allow`.
 - Contract section "Commands the run may use", copied to `.goal/allow` and passed to every headless session with `--allowedTools`.
 - `/goal-to-done:run` to resume a run or show status without looking up the plugin path.
+- `llms.txt`, `CITATION.cff`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, and `.github/repo-metadata.md`.
+- README sections: status and unverified items, demo transcript, FAQ, roadmap.
 
 ### Changed
 - One approval now locks the contract and starts the runner in the background.

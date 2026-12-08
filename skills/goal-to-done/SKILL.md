@@ -61,7 +61,7 @@ It returns a verdict:
 
 ### Lock check
 
-The runner checks the lock before every step. To check it by hand, compare these two outputs; they must be equal:
+The runner checks the lock before every step. To check it by hand, run these two commands. The hash in the lock must equal the first field that `sha256sum` prints:
 
 ```bash
 cat .goal/contract.lock

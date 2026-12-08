@@ -1,0 +1,33 @@
+# goal-to-done
+
+> goal-to-done is an open-source Claude Code plugin (MIT) for autonomous coding with a locked definition of done. You type one goal plus what "done" means. A validator checks feasibility and rewrites it into numbered acceptance criteria. You approve that contract once; its sha256 is stored in `.goal/contract.lock` and a PreToolUse hook blocks edits to it, `git push`, and common deploy commands. A planner splits the contract into small features in `.goal/features.json`. Each feature gets a fresh builder session and a separate reviewer (3 failures mark it blocked). A final evaluator checks every contract item on a clean copy of the code, and `.goal/EVIDENCE.md` lists each item as DONE with a command and its output, or NOT VERIFIED with a reason.
+
+Status: early (v0.1.0). Tested with a stubbed `claude` CLI and hook test cases; no recorded live end-to-end run yet.
+
+Install inside Claude Code: `/plugin marketplace add TahaSaiyed08/goal-to-done`, then `/plugin install goal-to-done@goal-to-done`, then `/reload-plugins`. Use: `/goal-to-done <goal>. Done when: <checks>`.
+
+## Docs
+
+- [README](https://github.com/TahaSaiyed08/goal-to-done/blob/main/README.md): what it is, install, usage, safety, comparison with Ralph loops and other harnesses, status, roadmap
+- [How it works](https://github.com/TahaSaiyed08/goal-to-done/blob/main/docs/how-it-works.md): the pipeline stages, the `.goal/` files, and the runner
+- [FAQ](https://github.com/TahaSaiyed08/goal-to-done/blob/main/docs/faq.md): autonomy, Ralph loop differences, stopping early "done" claims, stack support, safety
+
+## Skills
+
+- [goal-to-done skill](https://github.com/TahaSaiyed08/goal-to-done/blob/main/skills/goal-to-done/SKILL.md): the orchestrator pipeline, phases 0 to 9 and hard rules
+- [run skill](https://github.com/TahaSaiyed08/goal-to-done/blob/main/skills/run/SKILL.md): resume a run or show status
+
+## Agents
+
+- [goal-validator](https://github.com/TahaSaiyed08/goal-to-done/blob/main/agents/goal-validator.md): feasibility check and checkable criteria
+- [planner](https://github.com/TahaSaiyed08/goal-to-done/blob/main/agents/planner.md): writes `.goal/features.json`
+- [builder](https://github.com/TahaSaiyed08/goal-to-done/blob/main/agents/builder.md): implements one feature and commits
+- [reviewer](https://github.com/TahaSaiyed08/goal-to-done/blob/main/agents/reviewer.md): PASS or FAIL for one feature, no write access
+- [evaluator](https://github.com/TahaSaiyed08/goal-to-done/blob/main/agents/evaluator.md): PASS, FAIL, or HUMAN for every contract item, no write access
+
+## Optional
+
+- [Worked example: todo CLI](https://github.com/TahaSaiyed08/goal-to-done/blob/main/examples/todo-cli/GOAL.md): sample contract, features, and evidence report (illustrative)
+- [Templates](https://github.com/TahaSaiyed08/goal-to-done/tree/main/templates): CONTRACT.md, features.json, progress.md, EVIDENCE.md formats
+- [Runner script](https://github.com/TahaSaiyed08/goal-to-done/blob/main/scripts/run-loop.sh): headless loop, caps, and exit codes
+- [Contributing](https://github.com/TahaSaiyed08/goal-to-done/blob/main/CONTRIBUTING.md)
