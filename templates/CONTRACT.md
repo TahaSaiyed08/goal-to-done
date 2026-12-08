@@ -37,6 +37,7 @@ Bash(rm -rf .goal/.eval)
 Bash(sha256sum *)
 Bash(shasum *)
 Bash(python3 -m json.tool *)
+Bash(python -m json.tool *)
 <one line per stack command, for example Bash(npm test *)>
 ```
 

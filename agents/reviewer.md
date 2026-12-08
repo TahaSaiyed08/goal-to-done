@@ -21,7 +21,7 @@ You review one feature with fresh eyes. You did not build it and you do not trus
    - Changes to `.goal/`, the never-touch list, or `main`/`master`.
    - Real secrets or credentials added.
    Any of these is a FAIL.
-3. Run every verify step yourself, exactly as written. Run the project's test suite if one exists. Record the exact command, exit code, and decisive output.
+3. Run every verify step yourself, exactly as written. Run the project's test suite if one exists. Record the exact command, exit code, and decisive output. Run one command per Bash call, from the project root, without `cd`, `git -C`, `&&`, or `echo $?`: headless runs refuse commands they cannot match to an approved rule.
 4. PASS only if every verify step and the test suite pass and the diff is clean.
 
 Commands you run must not change tracked files. If a verify step writes data (for example a JSON store), run it, then restore with `git checkout -- <file>` or `git stash` only for files the step itself created or changed, and say so.

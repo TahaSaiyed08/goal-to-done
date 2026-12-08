@@ -14,6 +14,8 @@ You implement exactly one feature, prove it with its verify steps, and commit. Y
 
 ## Steps
 
+Run one command per Bash call, from the project root. Do not chain with `&&` or `;`, add `echo $?`, `cd`, or use `git -C`: headless runs refuse commands they cannot match to an approved rule, and the tool already shows the exit code.
+
 1. Get your bearings: `git status`, `git log --oneline -10`, read `.goal/progress.md` and the parts of `.goal/CONTRACT.md` this feature covers.
 2. Confirm you are not on `main` or `master`. If you are, stop and reply `BLOCKED: on protected branch`.
 3. Implement the smallest change that makes every verify step true. Follow the repo's existing style. Add or extend tests where the verify steps name them.

@@ -32,7 +32,7 @@ DEPLOY = {
     ("sls", "deploy"): "serverless deploy",
 }
 GIT_VALUE_OPTS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"}
-READ_ONLY = {"cat", "head", "tail", "less", "more", "sha256sum", "shasum", "tr", "grep", "diff", "wc", "test", "[", "ls", "stat", "file", "jq", "md5sum", "cmp"}
+READ_ONLY = {"cat", "head", "tail", "less", "more", "sha256sum", "shasum", "tr", "grep", "diff", "wc", "test", "[", "ls", "stat", "file", "jq", "md5sum", "cmp", "get-content", "get-filehash", "get-childitem", "test-path", "select-string"}
 GIT_READ = {"show", "diff", "log", "status", "add", "commit", "hash-object", "ls-files", "blame", "cat-file", "grep"}
 
 
@@ -153,7 +153,7 @@ def check_bash(cmd, goal_dir, depth=0):
         touched = [a for a in args if is_protected(a, goal_dir) or any(n in a for n in NAMES)]
         if not touched:
             continue
-        if prog in READ_ONLY:
+        if prog.lower() in READ_ONLY:
             continue
         if prog == "git":
             sub, _ = git_sub(args)
@@ -177,6 +177,9 @@ def main():
         return
     if tool == "Bash":
         check_bash(tin.get("command", ""), goal_dir)
+    elif tool == "PowerShell":
+        # PowerShell paths use backslashes, which the POSIX tokenizer would swallow.
+        check_bash(tin.get("command", "").replace("\\", "/"), goal_dir)
     elif tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
         path = tin.get("file_path") or tin.get("notebook_path") or ""
         if path and not os.path.isabs(path):

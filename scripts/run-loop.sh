@@ -24,6 +24,10 @@ GOAL_DIR=".goal"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(dirname "$SCRIPT_DIR")"
 SKILL="$PLUGIN_ROOT/skills/goal-to-done/SKILL.md"
+# Git Bash paths like /c/... mean nothing to Claude's file tools, so give them C:/...
+if command -v cygpath >/dev/null 2>&1; then
+  SKILL="$(cygpath -m "$SKILL")"
+fi
 EVIDENCE="$GOAL_DIR/EVIDENCE.md"
 PROGRESS="$GOAL_DIR/progress.md"
 
@@ -39,6 +43,25 @@ need() {
   command -v "$1" >/dev/null 2>&1 || { echo "$1 not found on PATH. $2"; exit 1; }
 }
 
+# On Windows, python3 is often a Microsoft Store stub that exists but cannot run.
+find_python() {
+  local c
+  for c in python3 python; do
+    if "$c" -c 'import sys; sys.exit(sys.version_info[0] != 3)' >/dev/null 2>&1; then
+      PYTHON="$c"
+      return 0
+    fi
+  done
+  echo "Python 3 not found on PATH. Install Python 3."
+  exit 1
+}
+
+# Windows Python prints CRLF and defaults to a legacy code page.
+export PYTHONUTF8=1
+py() {
+  "$PYTHON" "$@" | tr -d '\r'
+}
+
 count_heading() {
   if [ -f "$PROGRESS" ]; then
     grep -c "^### $1" "$PROGRESS" || true
@@ -48,7 +71,7 @@ count_heading() {
 }
 
 counts() {
-  python3 - "$GOAL_DIR/features.json" <<'PY'
+  py - "$GOAL_DIR/features.json" <<'PY'
 import json, sys
 try:
     f = json.load(open(sys.argv[1]))["features"]
@@ -109,7 +132,7 @@ approve() {
     echo "No $GOAL_DIR/CONTRACT.md to approve. Run /goal-to-done first."
     exit 1
   fi
-  python3 - "$GOAL_DIR/CONTRACT.md" "$(date +%Y-%m-%d)" <<'PY'
+  py - "$GOAL_DIR/CONTRACT.md" "$(date +%Y-%m-%d)" <<'PY'
 import sys
 p, today = sys.argv[1], sys.argv[2]
 lines = open(p).read().split("\n")
@@ -118,7 +141,7 @@ for i, l in enumerate(lines):
         lines[i] = "Approved by: user"
     if l.startswith("Date:") and "<" in l:
         lines[i] = "Date: " + today
-open(p, "w").write("\n".join(lines))
+open(p, "w", newline="\n").write("\n".join(lines))
 PY
   sha256 "$GOAL_DIR/CONTRACT.md" > "$GOAL_DIR/contract.lock"
   echo "Contract approved and locked."
@@ -142,6 +165,8 @@ setup_git() {
     git checkout -q -b "$branch" 2>/dev/null || git checkout -q "$branch"
   fi
   printf '.eval/\n' > "$GOAL_DIR/.gitignore"
+  # Keep the contract byte-for-byte, so autocrlf cannot change its hash.
+  printf '* -text\n' > "$GOAL_DIR/.gitattributes"
   if [ ! -f "$PROGRESS" ]; then
     printf '# Progress\n\n## Waiting for human\n\n- none\n\n## Log\n' > "$PROGRESS"
   fi
@@ -160,7 +185,7 @@ load_allow() {
   local rule
   while IFS= read -r rule; do
     [ -n "$rule" ] && ALLOW+=("$rule")
-  done < <(python3 - "$GOAL_DIR/allow" "$GOAL_DIR/CONTRACT.md" <<'PY'
+  done < <(py - "$GOAL_DIR/allow" "$GOAL_DIR/CONTRACT.md" <<'PY'
 import re, sys
 rules = [l.strip() for l in open(sys.argv[1]) if l.strip() and not l.startswith("#")]
 contract = open(sys.argv[2]).read()
@@ -178,7 +203,7 @@ PY
 
 plugin_flags() {
   PLUGIN_FLAGS=(--plugin-dir "$PLUGIN_ROOT")
-  if claude plugin list --json 2>/dev/null | python3 -c '
+  if claude plugin list --json 2>/dev/null | "$PYTHON" -c '
 import json, sys
 try:
     d = json.load(sys.stdin)
@@ -229,7 +254,7 @@ if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
   exit 0
 fi
 
-need python3 "Install Python 3."
+find_python
 CAP=60
 
 if [ "${1:-}" = "--check" ]; then

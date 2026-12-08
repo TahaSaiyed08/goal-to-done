@@ -8,7 +8,7 @@ goal-to-done is a **Claude Code plugin** that runs an **autonomous coding agent*
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-D97757.svg)](https://code.claude.com/docs/en/plugins)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-> **Status: early (v0.1.0), tested with stubs; live run reports welcome.** The runner, hook, and plugin manifest pass automated checks against a stubbed `claude` CLI. No full run against a live model has been recorded yet. See [what is not verified yet](#status-what-is-tested-and-what-is-not-verified-yet).
+> **Status: early (v0.1.0), one live run so far.** The todo CLI example passed all 7 contract items against a live model on Windows. See [what is tested and what is not](#status-what-is-tested-and-what-is-not-verified-yet).
 
 ## Example output: proof for every acceptance criterion
 
@@ -90,7 +90,7 @@ The real files from this example are in [examples/todo-cli/example-output](examp
 flowchart TD
     A[You: goal + what done means] --> B[Goal validator<br/>research, feasibility, one round of questions]
     B --> C[Acceptance contract<br/>you approve once, locked by sha256]
-    C --> D[Planner<br/>10 to 40 small features in features.json]
+    C --> D[Planner<br/>up to 40 small features in features.json]
     D --> E[Builder<br/>one feature, fresh session]
     E --> F{Reviewer<br/>fresh context}
     F -- FAIL, under 3 tries --> E
@@ -152,13 +152,13 @@ The runner is `scripts/run-loop.sh` in the plugin folder; `/goal-to-done:run` ca
 
 Tested here: JSON manifests parse, `bash -n` and shellcheck are clean, `claude plugin validate .` passes, a local marketplace install works, the safety hook passes 36 allow/block cases, and the runner passes 10 scenarios (finish, over half blocked, tampered contract, compact JSON, missing report, iteration cap, stall, plugin already installed, no lock, status) against a stubbed `claude`.
 
-Not verified without a live, logged-in run:
+Live run on Windows 11 with Git Bash (todo CLI example, contract approved in chat, runner started from a terminal): 10 features in 11 iterations, 7/7 contract items PASS, about 27 minutes of model time. A separate live call confirmed the hook blocks `git push`. The planner, builder, and reviewer prompts were tightened after that run and have not been re-run.
 
-- Real agents following the prompts end to end and producing a real `EVIDENCE.md`.
+Not verified yet:
+
 - That picking "Approve and start" keeps the skill's `allowed-tools` grant, so the runner starts without a prompt.
 - That `${CLAUDE_PLUGIN_ROOT}` is substituted inside `allowed-tools` rules in practice.
-- That `--allowedTools` rules cover Bash calls made by subagents inside `claude -p`.
-- That the hook fires on a live tool call (only hook loading was confirmed).
+- A live run on macOS or Linux.
 
 If you run it, please [open an issue](https://github.com/TahaSaiyed08/goal-to-done/issues) with your `.goal/progress.md` and `.goal/EVIDENCE.md`, good or bad.
 
@@ -188,7 +188,7 @@ It is built for it: work stays on a `goal/...` branch, and a hook blocks pushes,
 
 ## Roadmap
 
-1. Live end-to-end validation on the todo CLI example, plus a recorded demo.
+1. A recorded demo, and live runs on macOS and Linux.
 2. Confirm or fix each item in [not verified yet](#status-what-is-tested-and-what-is-not-verified-yet).
 3. Ship the hook and runner tests in the repo, with CI running them on every PR.
 4. Worked examples for a Python backend and an Android (Gradle) project.

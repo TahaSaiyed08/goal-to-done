@@ -54,7 +54,7 @@ It returns a verdict:
 
 ## Phase 3: Contract and the one approval
 
-1. Read `templates/CONTRACT.md`. Write `.goal/CONTRACT.md` with the goal, the validator's numbered criteria, never-touch list, human steps, assumptions, and the command list. Every criterion must be checkable by a command, a test, or a file/screenshot path. Always include in "Never touch": the `main`/`master` branch on any remote, production systems, real secrets, billing. Leave the Approval lines as placeholders; the runner fills them.
+1. Read `templates/CONTRACT.md`. If the read is denied or fails, stop and ask the user to allow it; never write the contract from memory, because the runner and evaluator depend on the template's headings and command lines. Write `.goal/CONTRACT.md` with the goal, the validator's numbered criteria, never-touch list, human steps, assumptions, and the command list. Every criterion must be checkable by a command, a test, or a file/screenshot path. Always include in "Never touch": the `main`/`master` branch on any remote, production systems, real secrets, billing. Leave the Approval lines as placeholders; the runner fills them.
 2. "Commands the run may use": keep the template's git, archive, and checksum lines, and add the validator's `COMMANDS` lines (the stack's install, build, test, and run commands in Claude Code rule syntax, such as `Bash(npm test *)`). Never add push, deploy, publish, `sudo`, or catch-alls like `Bash(*)` or `Bash(git *)`; the runner drops them anyway. Write the same lines, one per line, to `.goal/allow`.
 3. Show the user the full contract, then ask for the one approval with the AskUserQuestion tool so this stays in one turn: question "Approve this contract? It also approves the listed commands.", options "Approve and start" and "Change something". If they want changes, apply them, show it again, and ask again; that is still the same approval step. If AskUserQuestion is not available, ask in plain text: "Reply yes to lock it and start, or tell me what to change."
 4. On approval, go to Hand off. From now on you never edit `.goal/CONTRACT.md` or `.goal/allow`. A hook blocks it once the lock exists.
@@ -104,6 +104,8 @@ Spawn `goal-to-done:planner`. It writes `.goal/features.json`. Then validate the
 ```bash
 python3 -m json.tool .goal/features.json
 ```
+
+If `python3` does not run (common on Windows), use `python` instead.
 
 Check that `contract_sha256` equals the lock and every contract item number appears in at least one feature's `contract_items`. If not, spawn the planner once more with the exact gaps. Commit: `chore(goal): plan features`.
 

@@ -12,7 +12,7 @@ The validator's output becomes `.goal/CONTRACT.md`: criteria, a never-touch list
 
 ## 3. Planner
 
-Splits the contract into 10 to 40 small features in `.goal/features.json`. Each has `verify` steps, `passes`, `attempts`, and `blocked`. JSON keeps agents from rewriting the plan as prose.
+Splits the contract into at most 40 small features in `.goal/features.json`. Each has `verify` steps, `passes`, `attempts`, and `blocked`. JSON keeps agents from rewriting the plan as prose.
 
 ## 4. Build loop
 

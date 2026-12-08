@@ -4,6 +4,14 @@ All notable changes are listed here. Format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Fixed
+- Windows: the safety hook and runner no longer pick the Microsoft Store `python3` stub, which left `git push` unblocked.
+- Windows: CRLF output, legacy text encoding, Git Bash paths, and `autocrlf` no longer break the runner or the contract hash.
+- The hook also covers the PowerShell tool.
+- The skill stops, instead of improvising, when it cannot read the contract template.
+- The planner no longer pads small goals to 10 features, and tests ship with the behaviour they cover.
+- Builder and reviewer run one command per call, to avoid refused chained commands.
+
 ### Added
 - `hooks/hooks.json` and `scripts/guard.py`: while a contract is locked, block `git push`, common deploy and publish commands, and edits to `.goal/CONTRACT.md`, `.goal/contract.lock`, and `.goal/allow`.
 - Contract section "Commands the run may use", copied to `.goal/allow` and passed to every headless session with `--allowedTools`.

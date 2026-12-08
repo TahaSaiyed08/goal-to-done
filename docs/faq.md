@@ -30,7 +30,7 @@ The validator reads your repo and puts your stack's install, build, and test com
 
 It is built for it: work stays on a `goal/...` branch, and a hook blocks pushes, deploys, and contract edits, but it is a guard rail, not a sandbox.
 
-Headless sessions only get the commands listed in the contract you approved. The run stops at its iteration cap, after three runs with no progress, or when over half the features are blocked. Real keys and payments are kept out by instruction, not enforcement: they are logged under "Waiting for human". The hook matches commands as written, so a script that pushes could get past it. Use a repo you can reset, and review the branch before you merge. The project is early and has not yet been validated with a live run.
+Headless sessions only get the commands listed in the contract you approved. The run stops at its iteration cap, after three runs with no progress, or when over half the features are blocked. Real keys and payments are kept out by instruction, not enforcement: they are logged under "Waiting for human". The hook matches commands as written, so a script that pushes could get past it. Use a repo you can reset, and review the branch before you merge. The project is early, with one live run so far.
 
 ## Do I need anything besides Claude Code?
 
