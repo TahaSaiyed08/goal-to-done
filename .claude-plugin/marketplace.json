@@ -1,0 +1,17 @@
+{
+  "name": "goal-to-done",
+  "description": "Goal to Done: one goal in, verified work and an evidence report out.",
+  "owner": {
+    "name": "Taha Saiyed",
+    "url": "https://github.com/TahaSaiyed08"
+  },
+  "plugins": [
+    {
+      "name": "goal-to-done",
+      "source": "./",
+      "description": "Validate a goal, lock an acceptance contract, build with independent review, and prove every item in .goal/EVIDENCE.md.",
+      "category": "productivity",
+      "tags": ["autonomous", "agents", "verification"]
+    }
+  ]
+}

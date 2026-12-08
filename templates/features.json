@@ -1,0 +1,14 @@
+{
+  "contract_sha256": "",
+  "features": [
+    {
+      "id": "F001",
+      "title": "Short feature title",
+      "contract_items": [1],
+      "verify": ["command or check that proves this feature works"],
+      "passes": false,
+      "attempts": 0,
+      "blocked": false
+    }
+  ]
+}

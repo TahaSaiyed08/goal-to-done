@@ -1,0 +1,14 @@
+{
+  "name": "goal-to-done",
+  "displayName": "Goal to Done",
+  "version": "0.1.0",
+  "description": "Type one goal and what done means. It validates the goal, locks an acceptance contract you approve once, builds feature by feature with independent review, and hands back an evidence report.",
+  "author": {
+    "name": "Taha Saiyed",
+    "url": "https://github.com/TahaSaiyed08"
+  },
+  "homepage": "https://github.com/TahaSaiyed08/goal-to-done",
+  "repository": "https://github.com/TahaSaiyed08/goal-to-done",
+  "license": "MIT",
+  "keywords": ["autonomous", "agent-loop", "acceptance-criteria", "evidence", "harness", "long-running-agents", "subagents"]
+}
